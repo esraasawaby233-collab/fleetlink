@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فليت لينك | FleetLink - تأجير سيارات ملاكي للشركات</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-lg">FL</div>
+        <div>
+          <h1 class="text-lg font-extrabold leading-tight">فليت لينك | FleetLink</h1>
+          <p class="text-xs text-slate-300">منصة B2B لتأجير السيارات الملاكي لشركات المقاولات</p>
+        </div>
+      </div>
+
+      <!-- Role Switcher -->
+      <div class="flex items-center bg-slate-800 rounded-xl p-1 gap-1">
+        <button onclick="switchRole('company')" id="btn-company" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950">واجهة الشركات</button>
+        <button onclick="switchRole('vendor')" id="btn-vendor" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-200 hover:bg-slate-700">واجهة المورّد</button>
+        <button onclick="switchRole('admin')" id="btn-admin" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-200 hover:bg-slate-700">لوحة الأدمن</button>
+      </div>
+
+      <button onclick="resetDemo()" class="text-xs bg-slate-800 hover:bg-red-600/80 border border-slate-700 px-3 py-1.5 rounded-lg transition">
+        إعادة ضبط البيانات
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-semibold hidden z-50 border border-amber-500/40"></div>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- COMPANY VIEW -->
+    <section id="view-company" class="space-y-6">
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <p class="text-xs text-slate-500">طلبات الإيجار المفتوحة</p>
+          <p id="stat-open-rfqs" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <p class="text-xs text-slate-500">العروض المستلمة</p>
+          <p id="stat-total-offers" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <p class="text-xs text-slate-500">العقود الجارية</p>
+          <p id="stat-active-contracts" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Create RFQ Form -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-base font-extrabold mb-4">إنشاء طلب إيجار سيارات جديد (RFQ)</h2>
+        <form id="rfq-form" class="grid md:grid-cols-3 gap-4">
+          <input required id="rfq-company" type="text" placeholder="اسم الشركة (مثال: النصر للمقاولات)" class="border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <select id="rfq-type" class="border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="سيدان (مثال: كورولا / إلنترا)">سيدان (مثال: كورولا / إلنترا)</option>
+            <option value="SUV (مثال: توسان / سبورتاج)">SUV (مثال: توسان / سبورتاج)</option>
+            <option value="دفع رباعي للمواقع">دفع رباعي للمواقع</option>
+          </select>
+          <input required id="rfq-count" type="number" min="1" value="3" placeholder="عدد السيارات" class="border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input required id="rfq-duration" type="text" placeholder="المدة (مثال: 6 شهور)" class="border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input required id="rfq-location" type="text" placeholder="مكان الاستلام (مثال: 6 أكتوبر)" class="border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <select id="rfq-driver" class="border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="بدون سائق">بدون سائق</option>
+            <option value="بسائق معتمد">بسائق معتمد</option>
+          </select>
+          <button type="submit" class="md:col-span-3 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
+            نشر طلب الإيجار واستقبال العروض
+          </button>
+        </form>
+      </div>
+
+      <!-- RFQs & Offers List -->
+      <div class="space-y-4">
+        <h2 class="text-base font-extrabold">الطلبات والعروض المستلمة</h2>
+        <div id="company-rfq-list" class="grid gap-4"></div>
+      </div>
+    </section>
+
+    <!-- VENDOR VIEW -->
+    <section id="view-vendor" class="space-y-6 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-base font-extrabold mb-4">إضافة سيارة جديدة إلى الأسطول</h2>
+        <form id="car-form" class="grid md:grid-cols-4 gap-3">
+          <input required id="car-model" type="text" placeholder="الموديل (مثال: تويوتا كورولا)" class="border rounded-xl px-3 py-2 text-sm" />
+          <input required id="car-year" type="number" min="2015" max="2027" value="2024" placeholder="سنة الصنع" class="border rounded-xl px-3 py-2 text-sm" />
+          <input required id="car-plate" type="text" placeholder="رقم اللوحة" class="border rounded-xl px-3 py-2 text-sm" />
+          <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm py-2">إضافة للأسطول</button>
+        </form>
+        <div id="vendor-fleet" class="mt-4 flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="space-y-4">
+        <h2 class="text-base font-extrabold">طلبات الشركات المفتوحة (قدّم عرض سعر)</h2>
+        <div id="vendor-rfq-list" class="grid gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="view-admin" class="space-y-6 hidden">
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <p class="text-xs text-slate-500">إجمالي قيمة العقود الجارية</p>
+          <p id="admin-contracts-val" class="text-2xl font-extrabold text-slate-900 mt-1">0 ج.م</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <p class="text-xs text-slate-500">العمولة المتوقعة (7%)</p>
+          <p id="admin-commission" class="text-2xl font-extrabold text-emerald-600 mt-1">0 ج.م</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+          <p class="text-xs text-slate-500">شركات ومكاتب بانتظار التوثيق</p>
+          <p id="admin-pending-docs" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-base font-extrabold mb-3">طلبات التوثيق (السجل التجاري والبطاقة الضريبية)</h2>
+        <div id="admin-verifications" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const defaultData = {
+      rfqs: [
+        {
+          id: 1,
+          company: "المهندس للمقاولات",
+          type: "سيدان (مثال: كورولا / إلنترا)",
+          count: 4,
+          duration: "6 شهور",
+          location: "6 أكتوبر",
+          driver: "بدون سائق",
+          status: "مفتوح",
+          offers: [
+            { id: 101, vendor: "مكتب الأهرام لتأجير السيارات", price: 112000, note: "موديلات 2024 شاملة الصيانة والتأمين", accepted: false },
+            { id: 102, vendor: "رويال فليت مصر", price: 105000, note: "استبدال فوري خلال 24 ساعة في حالة العطل", accepted: false }
+          ]
+        }
+      ],
+      fleet: [
+        { model: "تويوتا كورولا", year: 2024, plate: "أ ب ج 412" },
+        { model: "هيونداي توسان", year: 2023, plate: "س ص ع 889" }
+      ],
+      verifications: [
+        { id: 1, name: "شركة الدلتا للإنشاءات", role: "شركة مقاولات", doc: "سجل تجاري #44512", status: "قيد المراجعة" },
+        { id: 2, name: "مكتب الصفوة للسيارات", role: "مورّد", doc: "بطاقة ضريبية #88901", status: "قيد المراجعة" }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem("fleetlink_data")) || structuredClone(defaultData);
+
+    function save() {
+      localStorage.setItem("fleetlink_data", JSON.stringify(state));
+      renderAll();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    function switchRole(role) {
+      ["company", "vendor", "admin"].forEach(r => {
+        document.getElementById(`view-${r}`).classList.toggle("hidden", r !== role);
+        const btn = document.getElementById(`btn-${r}`);
+        btn.className = r === role
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-200 hover:bg-slate-700";
+      });
+    }
+
+    function resetDemo() {
+      state = structuredClone(defaultData);
+      save();
+      showToast("تمت إعادة ضبط البيانات التجريبية بنجاح");
+    }
+
+    document.getElementById("rfq-form").addEventListener("submit", e => {
+      e.preventDefault();
+      state.rfqs.unshift({
+        id: Date.now(),
+        company: document.getElementById("rfq-company").value,
+        type: document.getElementById("rfq-type").value,
+        count: Number(document.getElementById("rfq-count").value),
+        duration: document.getElementById("rfq-duration").value,
+        location: document.getElementById("rfq-location").value,
+        driver: document.getElementById("rfq-driver").value,
+        status: "مفتوح",
+        offers: []
+      });
+      e.target.reset();
+      save();
+      showToast("تم نشر طلب الإيجار بنجاح!");
+    });
+
+    document.getElementById("car-form").addEventListener("submit", e => {
+      e.preventDefault();
+      state.fleet.push({
+        model: document.getElementById("car-model").value,
+        year: document.getElementById("car-year").value,
+        plate: document.getElementById("car-plate").value
+      });
+      e.target.reset();
+      save();
+      showToast("تمت إضافة السيارة للأسطول");
+    });
+
+    function submitOffer(rfqId) {
+      const priceInput = document.getElementById(`offer-price-${rfqId}`);
+      const vendorInput = document.getElementById(`offer-vendor-${rfqId}`);
+      const noteInput = document.getElementById(`offer-note-${rfqId}`);
+      const price = Number(priceInput.value);
+      if (!price || !vendorInput.value) return showToast("يرجى إدخال اسم المكتب والسعر");
+      const rfq = state.rfqs.find(r => r.id === rfqId);
+      rfq.offers.push({
+        id: Date.now(),
+        vendor: vendorInput.value,
+        price,
+        note: noteInput.value || "شامل الصيانة الدورية",
+        accepted: false
+      });
+      save();
+      showToast("تم إرسال عرض السعر للشركة");
+    }
+
+    function acceptOffer(rfqId, offerId) {
+      const rfq = state.rfqs.find(r => r.id === rfqId);
+      rfq.status = "عقد جاري";
+      rfq.offers.forEach(o => o.accepted = (o.id === offerId));
+      save();
+      showToast("تم قبول العرض وتحويل الطلب إلى عقد جاري!");
+    }
+
+    function updateVerification(id, newStatus) {
+      const v = state.verifications.find(item => item.id === id);
+      v.status = newStatus;
+      save();
+      showToast(`تم تحديث الحالة إلى: ${newStatus}`);
+    }
+
+    function renderAll() {
+      const openCount = state.rfqs.filter(r => r.status === "مفتوح").length;
+      const totalOffers = state.rfqs.reduce((acc, r) => acc + r.offers.length, 0);
+      const activeContracts = state.rfqs.filter(r => r.status === "عقد جاري").length;
+      document.getElementById("stat-open-rfqs").textContent = openCount;
+      document.getElementById("stat-total-offers").textContent = totalOffers;
+      document.getElementById("stat-active-contracts").textContent = activeContracts;
+
+      document.getElementById("company-rfq-list").innerHTML = state.rfqs.map(r => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+            <div>
+              <h3 class="font-extrabold text-slate-900">${r.company} — ${r.count} سيارات (${r.type})</h3>
+              <p class="text-xs text-slate-500 mt-1">المدة: ${r.duration} • المكان: ${r.location} • ${r.driver}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${r.status === 'عقد جاري' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${r.status}</span>
+          </div>
+          <div class="space-y-2 mt-3">
+            ${r.offers.length === 0 ? '<p class="text-xs text-slate-400">لا توجد عروض أسعار حتى الآن.</p>' : r.offers.map(o => `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border ${o.accepted ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50'}">
+                <div>
+                  <p class="text-sm font-bold">${o.vendor}</p>
+                  <p class="text-xs text-slate-500">${o.note}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-extrabold text-slate-900">${o.price.toLocaleString()} ج.م</span>
+                  ${r.status === 'مفتوح' ? `<button onclick="acceptOffer(${r.id}, ${o.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">قبول العرض</button>` : (o.accepted ? '<span class="text-xs font-bold text-emerald-700">✓ عرض مقبول</span>' : '')}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("vendor-fleet").innerHTML = state.fleet.map(c =>
+        `<span class="bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">${c.model} ${c.year} (${c.plate})</span>`
+      ).join("");
+
+      document.getElementById("vendor-rfq-list").innerHTML = state.rfqs.filter(r => r.status === "مفتوح").map(r => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="font-extrabold">${r.company} — ${r.count} سيارات (${r.type})</h3>
+          <p class="text-xs text-slate-500 mt-1 mb-3">المدة: ${r.duration} • المكان: ${r.location} • ${r.driver}</p>
+          <div class="grid md:grid-cols-4 gap-2">
+            <input id="offer-vendor-${r.id}" type="text" placeholder="اسم مكتبك" class="border rounded-xl px-3 py-2 text-xs" />
+            <input id="offer-price-${r.id}" type="number" placeholder="السعر الإجمالي (ج.م)" class="border rounded-xl px-3 py-2 text-xs" />
+            <input id="offer-note-${r.id}" type="text" placeholder="ملاحظات (تأمين/صيانة)" class="border rounded-xl px-3 py-2 text-xs" />
+            <button onclick="submitOffer(${r.id})" class="bg-slate-900 text-white text-xs font-bold rounded-xl py-2">إرسال عرض السعر</button>
+          </div>
+        </div>
+      `).join("") || '<p class="text-sm text-slate-400">لا توجد طلبات مفتوحة حالياً.</p>';
+
+      let totalVal = 0;
+      state.rfqs.forEach(r => {
+        const acc = r.offers.find(o => o.accepted);
+        if (acc) totalVal += acc.price;
+      });
+      document.getElementById("admin-contracts-val").textContent = `${totalVal.toLocaleString()} ج.م`;
+      document.getElementById("admin-commission").textContent = `${Math.round(totalVal * 0.07).toLocaleString()} ج.م`;
+      document.getElementById("admin-pending-docs").textContent = state.verifications.filter(v => v.status === "قيد المراجعة").length;
+
+      document.getElementById("admin-verifications").innerHTML = state.verifications.map(v => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200">
+          <div>
+            <p class="text-sm font-bold">${v.name} <span class="text-xs font-normal text-slate-500">(${v.role})</span></p>
+            <p class="text-xs text-slate-500">${v.doc}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${v.status === 'موثق' ? 'bg-emerald-100 text-emerald-700' : v.status === 'مرفوض' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}">${v.status}</span>
+            <button onclick="updateVerification(${v.id}, 'موثق')" class="bg-emerald-600 text-white text-xs px-2.5 py-1 rounded-lg">موافقة</button>
+            <button onclick="updateVerification(${v.id}, 'مرفوض')" class="bg-red-600 text-white text-xs px-2.5 py-1 rounded-lg">رفض</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
